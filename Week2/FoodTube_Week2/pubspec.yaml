@@ -1,0 +1,14 @@
+name: foodtube
+description: FoodTube week 2 Flutter Web project
+publish_to: 'none'
+version: 2.0.0+2
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/places.json
