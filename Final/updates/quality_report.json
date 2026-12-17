@@ -1,12 +1,12 @@
 {
-  "places": 272,
-  "unique_videos": 270,
-  "channels": 19,
-  "address_evidence": 7,
+  "places": 436,
+  "unique_videos": 297,
+  "channels": 21,
+  "address_evidence": 156,
   "original_description_evidence": 2,
-  "shared_videos": 33,
-  "same_coordinate_groups": 0,
-  "review_places": 271,
+  "shared_videos": 52,
+  "same_coordinate_groups": 2,
+  "review_places": 435,
   "exact_duplicate_name_address": 0,
   "live_verified": false
 }

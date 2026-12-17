@@ -1,7 +1,7 @@
 name: foodtube
-description: FoodTube 15.2 Flutter Web project
+description: FoodTube 17.2 Domestic Flutter Web project
 publish_to: 'none'
-version: 15.2.0+36
+version: 17.2.0+42
 environment:
   sdk: '>=3.4.0 <4.0.0'
 dependencies:

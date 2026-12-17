@@ -10,19 +10,19 @@ class Test(unittest.TestCase):
  def test_csv(self):
   doc,s=o.csv_review(P,raw([row(대표메뉴='테스트 전용')]),SOURCE,TODAY);self.assertEqual(s['matched'],1);self.assertEqual(len(doc['changes']),1);out,n,a,d=o.apply_doc(P,doc);self.assertEqual((n,a,d),(1,0,0));self.assertEqual(out[0]['menu'],'테스트 전용')
  def test_missing_not_closed(self):
-  doc,s=o.csv_review(P,raw([row(상호명='없는 가게',도로명주소='다른 주소')]),SOURCE,TODAY);self.assertEqual(doc['changes'],[]);self.assertEqual(s['unmatched'],272);self.assertEqual(len(s['moved']),1)
+  doc,s=o.csv_review(P,raw([row(상호명='없는 가게',도로명주소='다른 주소')]),SOURCE,TODAY);self.assertEqual(doc['changes'],[]);self.assertEqual(s['unmatched'],len(P));self.assertEqual(len(s['moved']),1)
  def test_ambiguous(self):
   doc,s=o.csv_review(P,raw([row(대표메뉴='A'),row(대표메뉴='B')]),SOURCE,TODAY);self.assertEqual(doc['changes'],[]);self.assertEqual(s['ambiguous'],[p['name']])
  def test_delete_confirm(self):
   x={'action':'delete','id':p['id'],'source':SOURCE,'checked_on':TODAY,'reason':'테스트','confirm_name':'틀린 이름'}
   with self.assertRaises(ValueError):o.manual_doc(x,P)
-  x['confirm_name']=p['name'];out,n,a,d=o.apply_doc(P,o.manual_doc(x,P));self.assertEqual(len(out),271);self.assertEqual(d,1)
+  x['confirm_name']=p['name'];out,n,a,d=o.apply_doc(P,o.manual_doc(x,P));self.assertEqual(len(out),len(P)-1);self.assertEqual(d,1)
  def test_duplicate(self):
   item=o.change(p,{'menu':'테스트'},SOURCE,TODAY)
   with self.assertRaises(ValueError):o.apply_doc(P,{'changes':[item,item]})
  def test_add(self):
   fields={k:p[k] for k in ['name','province','local_area','category','address','menu','creator','video','latitude','longitude']};fields.update(name='테스트 전용 상호')
-  out,n,a,d=o.apply_doc(P,o.manual_doc({'action':'add','source':SOURCE,'checked_on':TODAY,'fields':fields},P));self.assertEqual(a,1);self.assertEqual(len(out),273)
+  out,n,a,d=o.apply_doc(P,o.manual_doc({'action':'add','source':SOURCE,'checked_on':TODAY,'fields':fields},P));self.assertEqual(a,1);self.assertEqual(len(out),len(P)+1)
  def test_commit_and_backup(self):
   with tempfile.TemporaryDirectory() as td:
    dest=Path(td);shutil.copytree(o.ROOT/'assets',dest/'assets');shutil.copytree(o.ROOT/'tools',dest/'tools');(dest/'preview.html').write_text('original',encoding='utf-8')

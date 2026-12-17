@@ -31,16 +31,19 @@ def videos(p):return [p,*p.get('related_videos',[])]
 def validate(places):
     ids=set();identity=set()
     for p in places:
-        for k in ('id','name','province','local_area','category','address','menu','creator','video','coordinate_source'):
+        for k in ('id','name','province','local_area','category','menu','creator','video'):
             if not isinstance(p.get(k),str) or not p[k].strip():raise ValueError(f'Missing {k}')
         if p['id'] in ids:raise ValueError('Duplicate place ID')
-        ids.add(p['id']);ident=(norm(p['name']),norm(p['address']))
+        ids.add(p['id']);ident=(norm(p['name']),norm(p.get('address')) or norm(p['province']+' '+p['local_area']))
         if ident in identity:raise ValueError('Duplicate name/address')
         identity.add(ident)
+        if (p.get('latitude') is None)!=(p.get('longitude') is None):raise ValueError('Incomplete coordinate pair')
+        if not isinstance(p.get('address'),str):raise ValueError('Invalid address')
         for k,lo,hi in [('latitude',33,39),('longitude',124,132)]:
             v=p.get(k)
+            if v is None:continue
             if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not lo<=v<=hi:raise ValueError('Invalid coordinate')
-        if not https(p['coordinate_source']):raise ValueError('Invalid coordinate source')
+        if p.get('latitude') is not None and not https(p.get('coordinate_source')):raise ValueError('Invalid coordinate source')
         if not isinstance(p.get('related_videos'),list):raise ValueError('related_videos must be a list')
         for v in videos(p):
             if not isinstance(v,dict) or not ID.fullmatch(str(v.get('video',''))) or not isinstance(v.get('creator'),str) or not v['creator'].strip():raise ValueError('Invalid video link')
@@ -55,11 +58,13 @@ def apply_review(places,doc,today):
         p=by.get(str(item.get('id'))); fields=item.get('fields',{});source=item.get('source');checked=item.get('checked_on')
         if p is None or not fields or not set(fields)<=ALLOWED or not https(source) or not date(checked):raise ValueError('Approved change needs valid ID, allowed fields, source and checked_on')
         if item.get('expected_name')!=p['name'] or item.get('expected_address')!=p['address']:raise ValueError('Review identity no longer matches')
-        if set(fields)&LOCATION and not LOCATION<=set(fields):raise ValueError('Location correction requires address, both coordinates, source and date')
+        if set(fields)&LOCATION and set(fields)&LOCATION!={'address'} and not LOCATION<=set(fields):raise ValueError('Location correction requires address, both coordinates, source and date')
         if set(fields)&VIDEO and not {'video','creator','related_videos','video_evidence','video_evidence_checked_on'}<=set(fields):raise ValueError('Video correction requires all video fields and evidence')
-        if set(fields)&LOCATION and (not https(fields['coordinate_source']) or not date(fields['coordinate_checked_on'])):raise ValueError('Location source/date invalid')
+        if set(fields)&LOCATION and set(fields)&LOCATION!={'address'} and (not https(fields['coordinate_source']) or not date(fields['coordinate_checked_on'])):raise ValueError('Location source/date invalid')
         if set(fields)&VIDEO and (not https(fields['video_evidence']) or not date(fields['video_evidence_checked_on'])):raise ValueError('Video evidence/date invalid')
         if not any(p.get(k)!=v for k,v in fields.items()):continue
+        if set(fields)&LOCATION=={'address'} and fields['address']!=p['address']:
+            p.update(latitude=None,longitude=None,coordinate_source=None,external_address_source=None,external_checked_on=None)
         p.update(fields);p['manual_update_source']=source;p['manual_updated_on']=checked;changed+=1
         if set(fields)&{'menu','price_note','hours_note'}:p['menu_checked_on']=checked
     for item in doc.get('additions',[]):
@@ -70,6 +75,7 @@ def apply_review(places,doc,today):
         p.setdefault('related_videos',[]);p.setdefault('photo',None);p.setdefault('card_photo',None);p['registration_label']='14.1 이후 신규 등록';p['registered_on']=today;p['manual_update_source']=source;p['manual_updated_on']=checked;p.setdefault('location_audit','관리자 검토 자료 · 현장 미확인');p.setdefault('video_audit','관리자 검토 자료 · 실제 재생 미확인');p.setdefault('added_week',4)
         out.append(p);by[p.get('id')]=p;added+=1
     validate(out)
+    if any(not p['address'].strip() for p in out):raise ValueError('Address required for every published restaurant')
     if changed or added:
         index=defaultdict(set)
         for p in out:

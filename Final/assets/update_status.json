@@ -1,11 +1,22 @@
 {
-  "version": "15.0",
-  "last_catalog_update": null,
+  "version": "17.2",
+  "last_catalog_update": "2026-12-16",
   "last_monthly_check": null,
   "last_video_refresh": null,
-  "last_check_status": "수동 점검 대기",
+  "last_check_status": "주소 보완 · 월간 점검 대기",
   "new_candidates": null,
   "checked_videos": null,
   "public_check": "파일 기반 관리 · API 미사용",
-  "history": []
+  "history": [
+    {
+      "at": "2026-12-16",
+      "notes": [
+        "주소 신규 확보 147곳, 주소 미확보 59곳 제외, 동일 식당 중복 1곳 통합"
+      ],
+      "changed": 147,
+      "added": 0,
+      "deleted": 60
+    }
+  ],
+  "update_cycle": "매월 1일 관리자 점검"
 }

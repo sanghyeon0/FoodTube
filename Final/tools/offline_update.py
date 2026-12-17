@@ -25,6 +25,9 @@ def csv_review(places,raw,source,checked):
     def val(r,k,e): return str(r.get(k if korean else e) or '').strip()
     wanted={(m.norm(p['name']),m.norm(p['address'])):p for p in places}
     stable={str(p.get('coordinate_record')):p for p in places if p.get('coordinate_record')}
+    missing=defaultdict(list)
+    for p in places:
+        if not p['address']:missing[m.norm(p['name'])].append(p)
     matches=defaultdict(list); moved=defaultdict(set); rows=0
     for r in reader:
         rows+=1
@@ -34,17 +37,21 @@ def csv_review(places,raw,source,checked):
         name=n+branch if branch and m.norm(branch) not in m.norm(n) else n
         p=wanted.get((m.norm(name),m.norm(addr)))
         if not p:
+            candidates=[x for x in missing.get(m.norm(name),[]) if m.norm(x['province']) in m.norm(addr) and m.norm(x['local_area']) in m.norm(addr)]
+            if len(candidates)==1:
+                p=candidates[0]
+        if not p:
             s=stable.get(val(r,'상가업소번호','coordinate_record'))
             if s and m.norm(s['address'])!=m.norm(addr):moved[s['id']].add(addr)
             continue
-        fields={}
+        fields={'address':addr} if not p['address'] else {}
         for key,kor in [('phone','전화번호'),('hours_note','영업시간'),('menu','대표메뉴'),('price_note','가격'),('business_note','영업상태명')]:
             v=val(r,kor,key)
             if v and v!=p.get(key):fields[key]=v
         try:
             lat=float(val(r,'위도','latitude'));lon=float(val(r,'경도','longitude'))
-            if math.isfinite(lat) and math.isfinite(lon) and 33<=lat<=39 and 124<=lon<=132 and (abs(lat-p['latitude'])>0.00001 or abs(lon-p['longitude'])>0.00001):
-                fields.update(address=p['address'],latitude=lat,longitude=lon,coordinate_source=source,coordinate_checked_on=checked,location_audit='CSV 상호·주소 일치 · 관리자 검토 · 현장 미확인')
+            if math.isfinite(lat) and math.isfinite(lon) and 33<=lat<=39 and 124<=lon<=132 and (p.get('latitude') is None or abs(lat-p['latitude'])>0.00001 or abs(lon-p['longitude'])>0.00001):
+                fields.update(address=addr if not p['address'] else p['address'],latitude=lat,longitude=lon,coordinate_source=source,coordinate_checked_on=checked,location_audit='CSV 상호·주소 일치 · 관리자 검토 · 현장 미확인')
         except (TypeError,ValueError):pass
         matches[p['id']].append(fields)
     changes=[];ambiguous=[];unchanged=0
@@ -78,17 +85,18 @@ def apply_doc(places,doc):
         for v in m.videos(p):index[v['video']].add(p['id'])
     for p in out:
         p['shared_video_ids']=sorted({v['video'] for v in m.videos(p) if len(index[v['video']])>1});p['shared_video_count']=len(p['shared_video_ids']);p['channels']=list(dict.fromkeys(v['creator'] for v in m.videos(p)));p['channel_count']=len(p['channels'])
+    if any(not p['address'].strip() for p in out):raise ValueError('주소가 없는 맛집은 등록할 수 없습니다. 주소를 입력하거나 삭제하세요.')
     return m.validate(out),n,a,deleted
 
 def commit(doc,expected,monthly=False):
     if expected!=revision():raise ValueError('다른 작업으로 데이터가 바뀌었습니다. 다시 검토하세요.')
-    places=catalog();out,n,a,d=apply_doc(places,doc); now=stamp(); status=m.read(ROOT/'assets/update_status.json');status['version']='15.0';writes={};assets=ROOT/'assets'
+    places=catalog();out,n,a,d=apply_doc(places,doc); now=stamp(); status=m.read(ROOT/'assets/update_status.json');status['version']='17.2';writes={};assets=ROOT/'assets'
     notes=[f'파일·수동 검토: 수정 {n}, 신규 {a}, 삭제 {d}']
     if n+a+d:
         backup=ROOT/'updates/backups'/f'catalog_{dt.datetime.now(m.KST).strftime("%Y%m%d_%H%M%S_%f")}.json'
         writes[backup]=m.encode(places);writes[assets/'places.json']=m.encode(out);status['last_catalog_update']=now
         with (assets/'coordinates.csv').open(encoding='utf-8-sig',newline='') as f:cols=next(csv.reader(f))
-        s=io.StringIO();w=csv.DictWriter(s,fieldnames=cols,extrasaction='ignore');w.writeheader();w.writerows(out);writes[assets/'coordinates.csv']='\ufeff'+s.getvalue()
+        s=io.StringIO();w=csv.DictWriter(s,fieldnames=cols,extrasaction='ignore');w.writeheader();w.writerows([p for p in out if p.get('latitude') is not None]);writes[assets/'coordinates.csv']='\ufeff'+s.getvalue()
     if monthly:status['last_monthly_check']=now;status['last_check_status']='관리자 파일·수동 점검 완료';status['public_check']='파일 기반 관리 · API 미사용';notes.append('월간 점검 완료 (실시간 영업 확인 아님)')
     if not (n+a+d or monthly):return {'changed':0,'added':0,'deleted':0,'message':'반영할 변경 없음'}
     status['history']=[{'at':now,'notes':notes,'changed':n,'added':a,'deleted':d},*status.get('history',[])][:12];writes[assets/'update_status.json']=m.encode(status)
@@ -113,7 +121,7 @@ def manual_doc(payload,places):
     if not isinstance(fields,dict):raise ValueError('잘못된 필드')
     if action=='edit':
         if not p:raise ValueError('맛집 선택 필요')
-        allowed={'menu','price_note','hours_note','phone','business_note'}
+        allowed={'menu','price_note','hours_note','phone','business_note','address'}
         if not set(fields)<=allowed:raise ValueError('수정할 수 없는 필드')
         fields={k:str(v).strip() for k,v in fields.items() if str(v).strip() and v!=p.get(k)}
         if not fields:raise ValueError('변경할 내용을 입력하세요.')

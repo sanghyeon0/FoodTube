@@ -1,0 +1,37 @@
+from pathlib import Path
+import json,re
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[1]
+guides=json.loads((ROOT/'assets/travel_guides.json').read_text(encoding='utf-8'))
+assert len(guides)==11 and len({g['id'] for g in guides})==11
+assert all(re.fullmatch(r'[A-Za-z0-9_-]{11}',g['id']) and g['places'] and g['source'].startswith('https://') for g in guides)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':390,'height':844});page.route('**/*',lambda r:r.abort());errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ page.set_content((ROOT/'preview.html').read_text(encoding='utf-8'),wait_until='domcontentloaded')
+ assert page.locator('h1').inner_text()=='여행지에서 뭐 먹지?'
+ assert page.evaluate('travelGuides.length')==11
+ assert page.evaluate('places.length')==272
+ assert page.locator('.trip-card').count()==12
+ page.locator('[data-trip-city="제주"]').click();assert page.evaluate('tripResults().every(g=>g.city==="제주")')
+ page.locator('[data-trip-more]').click();assert page.locator('.trip-card').count()>12
+ page.locator('[data-trip-scope="overseas"]').click();assert page.locator('.trip-card').count()==8
+ page.locator('[data-trip-filter="country"]').select_option('일본');assert page.locator('.trip-card').count()==4
+ page.locator('[data-trip-filter="creator"]').select_option('Life is uncertain_TBDlife');assert page.locator('.trip-card').count()==1
+ page.locator('[data-trip-mode="places"]').click();assert page.locator('.trip-place').count()==12
+ page.locator('[data-trip-mode="video"]').click();page.locator('[data-trip-filter="creator"]').select_option('전체');page.locator('[data-trip-filter="country"]').select_option('전체');
+ page.locator('[data-trip-city="오사카"]').click();assert page.locator('.trip-card').count()==2
+ page.locator('[data-trip-detail="NL45YJBwDj8"]').first.click();assert page.locator('.trip-place').count()==4
+ assert page.locator('a[href*="youtube.com/watch?v=NL45YJBwDj8"]').count()>=1
+ assert page.locator('.trip-place a[href*="google.com/maps/search"]' ).count()==4
+ page.locator('[data-trip-back]').click();page.locator('[data-trip-city="전체"]').click()
+ page.locator('#tripSearch input').fill('싱가포르');page.locator('#tripSearch button').click();assert page.locator('.trip-card').count()==1
+ page.locator('#tripSearch input').fill('없는지역123');page.locator('#tripSearch button').click();assert page.locator('.trip-card').count()==0
+ page.locator('[data-trip-scope="domestic"]').click();page.locator('[data-trip-classic="1"]').click();assert '맛집을 발견' in page.locator('h1').inner_text()
+ page.locator('[data-trip-classic="0"]').click();assert page.locator('.trip-card').count()==12
+ for w in [320,390,768,1280]:
+  page.set_viewport_size({'width':w,'height':844});page.locator('[data-trip-scope="overseas"]').click();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),w
+  page.locator('[data-trip-scope="domestic"]').click();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),w
+ assert not errors,errors
+ b.close()
+print('PASS: guide dataset, domestic/overseas, region/search, pagination, detail and map links, legacy home, 4 viewport widths. Live network and Flutter untested.')
