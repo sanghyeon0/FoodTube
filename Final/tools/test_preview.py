@@ -1,0 +1,17 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+r=Path(__file__).resolve().parents[1]
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1250,'height':850});page.route('**/*',lambda route:route.abort());errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ html=(r/'preview.html').read_text().replace('<script id="data"','<script>const store={};Object.defineProperty(window,"localStorage",{value:{getItem:k=>store[k]??null,setItem:(k,v)=>store[k]=v}})</script><script id="data"',1)
+ page.set_content(html,wait_until='domcontentloaded');assert '맛집을 발견' in page.locator('h1').inner_text();assert page.locator('.feature').count()==1
+ page.locator('button[data-filter="area"][data-value="서울"]').click();assert page.locator('h2').first.inner_text()=='100곳';assert page.locator('.explore-layout .map').count()==1;assert page.locator('.compact').count()==18
+ page.locator('button[data-action="list"]').click();page.locator('button[data-action="checked"]').click();assert page.locator('h2').first.inner_text()=='6곳';page.locator('button[data-detail="7"]').click();assert page.locator('h1').inner_text()=='묵호회집';page.locator('button[data-save="7"]').click();assert page.locator('#count').inner_text()=='1';page.locator('select[name="status"]').select_option('방문 완료');page.locator('select[name="stars"]').select_option('5');page.locator('#recordForm textarea[name="note"]').fill('<script>안전</script>');page.locator('#recordForm button').click();assert page.locator('#recordForm textarea[name="note"]').input_value()=='<script>안전</script>';assert page.evaluate('JSON.parse(store["foodtube12.records"])["7"].stars')==5
+ page.locator('#reportForm textarea').fill('주소 확인 요청');page.on('dialog',lambda d:d.accept());page.locator('#reportForm button.primary').click();assert page.evaluate('JSON.parse(store["foodtube13.reports"])["7"].note')=='주소 확인 요청';page.locator('#nav button[data-tab="mine"]').click();assert '나의 맛집 통계' in page.locator('#app').inner_text();assert '방문 완료' in page.locator('.stats').inner_text();assert page.locator('.mine-map #map').count()==1;assert page.locator('.compact').count()==1;page.locator('button[data-personal="방문 예정"]').click();assert page.locator('.compact').count()==0;page.locator('button[data-personal="방문 완료"]').click();assert page.locator('.compact').count()==1
+ page.locator('#nav button[data-tab="home"]').click();assert page.evaluate('recommended().length > 0 && recommended().every(p=>p.id!=="7")');assert '연결 채널 수 기준' in page.locator('#app').inner_text();assert page.evaluate('recent()[0].added_version === "7.3"');
+ for w in [320,390,768,900,1250,1600]:
+  page.set_viewport_size({'width':w,'height':844})
+  for tab in ['home','explore','creators','mine']:
+   page.locator(f'#nav button[data-tab="{tab}"]').click();assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),(w,tab)
+   assert page.evaluate('Array.from(document.querySelectorAll(".cardbody")).every(e=>e.scrollHeight<=e.clientHeight+1)'),(w,tab)
+ assert not errors,errors;print('PASS: offline Chromium home, map/list layout, filters, detail, save, rating, escaped note, personal map/status, 6 viewport sizes (320–1600), recommendation, statistics, local correction draft, rankings, card overflow. Map network, actual storage persistence and Flutter runtime not tested.');b.close()

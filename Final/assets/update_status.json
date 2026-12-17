@@ -1,0 +1,11 @@
+{
+  "version": "15.0",
+  "last_catalog_update": null,
+  "last_monthly_check": null,
+  "last_video_refresh": null,
+  "last_check_status": "수동 점검 대기",
+  "new_candidates": null,
+  "checked_videos": null,
+  "public_check": "파일 기반 관리 · API 미사용",
+  "history": []
+}

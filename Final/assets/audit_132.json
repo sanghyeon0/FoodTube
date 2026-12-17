@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-14",
+  "candidate_count": 272,
+  "unique_video_ids": 270,
+  "shared_video_ids": 33,
+  "places_with_shared_video": 107,
+  "external_address_count": 7,
+  "original_description_count": 2,
+  "external_video_reference_count": 2,
+  "new_secondary_source": "https://food.lovizu.com/posts/tzuyang-gongju-charyeong-jjamppong/",
+  "note": "CSV 좌표 및 ID 구조 검사. 공유 영상은 복수 식당 소개 가능성 때문에 보존하고 검토 표시. 차령짬뽕 외부 소개 자료 대조 1건. 실제 위치/영업/영상 재생 전수 확인 아님."
+}

@@ -1,0 +1,19 @@
+{
+  "input": 274,
+  "kept": 272,
+  "removed": [
+    {
+      "id": "8",
+      "name": "농민백암순대",
+      "reason": "시청직영점에 강남 본점 영상 연결: https://food.lovizu.com/posts/dudely-gangnam-nongmin-baegam-sundae/"
+    },
+    {
+      "id": "108",
+      "name": "송파감자국",
+      "reason": "연결 영상 ID 없음"
+    }
+  ],
+  "video_ids": 270,
+  "external_address_count": 4,
+  "original_video_address_count": 1
+}

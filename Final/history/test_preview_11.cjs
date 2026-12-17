@@ -1,0 +1,14 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const els=new Map();const listeners={};const store=new Map();const el=id=>{if(!els.has(id))els.set(id,{innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}});return els.get(id)};
+const ctx={console,URL,document:{querySelector:el,addEventListener:(k,fn)=>listeners[k]=fn},window:{scrollTo(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},location:{hash:'',href:'http://localhost/'},navigator:{},alert(){},prompt(){}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','preview.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.equal(run('data.length'),274);assert.ok(run('data.every(point)'));assert.equal((el('#nav').innerHTML.match(/data-nav=/g)||[]).length,5);assert.ok(el('#app').innerHTML.includes('여러 유튜버가 소개한 맛집'));
+run("province='서울';render()");assert.equal(run('result().length'),102);
+run("section='지도';render()");assert.equal((el('#app').innerHTML.match(/data-map=/g)||[]).length>=102,true);
+run("section='홈';province='전국';render();show(data[0].id)");assert.ok(el('#detail').innerHTML.includes('길찾기'));assert.ok(el('#detail').innerHTML.includes('가격:'));
+run("saveWithVideo(data[0].id,null);navigate('보관함')");assert.ok(el('#app').innerHTML.includes(run('data[0].name')));
+run("navigate('MY')");assert.ok(el('#app').innerHTML.includes('저장한 맛집 지도'));assert.ok(el('#app').innerHTML.includes('방문 기록'));
+run("navigate('유튜버')");assert.ok(el('#app').innerHTML.includes('유튜버 탐색'));
+run("navigate('지도');savedMapOnly=true;render()");assert.equal(run('result().length'),1);
+console.log('PASS: 274 coordinate rows, five tabs, popular cards, Seoul filters, map, detail, storage, MY, creators, saved map');

@@ -1,0 +1,72 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const els=new Map();const listeners={};const store=new Map();const el=id=>{if(!els.has(id))els.set(id,{innerHTML:'',open:false,showModal(){this.open=true},close(){this.open=false}});return els.get(id)};
+const ctx={console,URL,document:{querySelector:el,addEventListener:(k,fn)=>listeners[k]=fn},window:{scrollTo(){}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},location:{hash:'',href:'http://localhost/'},navigator:{},alert(){},prompt(){}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'..','preview.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const run=s=>vm.runInContext(s,ctx);
+assert.equal(run('data.length'),500);assert.equal(run('provinceOrder.length'),17); run("section='홈';render()");assert.equal((el('#regions').innerHTML.match(/data-province=/g)||[]).length,18);
+run("province='부산';section='홈';render()");assert.equal(run('result().length'),24);assert.ok(el('#app').innerHTML.includes('부산 맛집 · 24곳'));
+run("section='랭킹';render()");assert.equal(run('result().length'),3);assert.ok(el('#app').innerHTML.includes('진미언양불고기'));
+run("province='제주';commonOnly=true;render()");assert.equal(run('result().length'),5);run("commonOnly=false;render()");assert.equal(run('result().length'),41);
+run("section='유튜버';creator='성시경';render()");assert.equal(run('result().length'),6);
+run("section='MY';visits[data.find(p=>p.province==='제주').id]='방문 완료';save('foodtube.visits',visits);render()");assert.ok(!el('#app').innerHTML.includes('지역별 정복률'));assert.ok(el('#app').innerHTML.includes('나의 후기'));assert.ok(store.get('foodtube.visits'));
+run("section='지도';creator='';render()");assert.ok(el('#app').innerHTML.includes('좌표 참고값 31곳 / 결과 41곳'));assert.ok(el('#app').innerHTML.includes('좌표 미등록 10곳'));
+console.log('Preview logic: 8 checks passed (simulated DOM/storage; no browser rendering or external calls)');
+run("section='여행';trip=destinations[0];tripSubmitted=true;tripFood='지역 대표 음식';render()");assert.equal(run('tripPlaces(trip).length'),24);assert.ok(run('travelResults().length')>=3);assert.ok(el('#app').innerHTML.includes('부산 여행'));
+run("tripFood='전체';render()");assert.equal(run('travelResults().length'),24);assert.ok(run('travelResults().every(p=>p.province===\"부산\")'));
+run("toggleTrip('부산',travelResults()[0].id)");assert.equal(run('tripLists.부산.length'),1);assert.ok(store.get('foodtube.tripLists'));
+run("section='MY';my='여행 맛집';tripListName='부산';render()");assert.ok(el('#app').innerHTML.includes('부산 저장 1곳'));
+run("tripListName='제주';render()");assert.ok(el('#app').innerHTML.includes('제주 저장 0곳'));
+run("section='여행';trip=destinations.find(d=>d.name==='강릉');tripFood='전체';tripSubmitted=true;render()");assert.equal(run('travelResults().length'),20);assert.ok(el('#app').innerHTML.includes('강릉 여행'));
+run("trip=destinations.find(d=>d.name==='전주');render()");assert.equal(run('travelResults().length'),39);assert.ok(run('travelResults().every(p=>p.local_area===\"전주시\")'));
+console.log('Travel: 7 scenarios passed (simulated DOM/storage)');
+run("trip=destinations.find(d=>d.name==='강릉');tripFood='일식';render()");assert.equal(run('travelResults().length'),0);assert.ok(el('#app').innerHTML.includes('선택한 음식에 해당하는 식당이 없습니다'));
+run("trip=destinations.find(d=>d.name==='경주');tripFood='지역 대표 음식';render()");assert.equal(run('travelResults().length'),run('tripPlaces(trip).filter(matchesTripFood).length'));assert.ok(run('travelResults().length')>=5);
+console.log('Travel empty filter and Gyeongju checks passed');
+
+run("trip=destinations.find(d=>d.name==='속초');tripFood='전체';tripLimit=10;render()");assert.equal(run('travelResults().length'),24);assert.ok(el('#app').innerHTML.includes('맛집 더 보기 (14곳 남음)'));assert.equal((el('#app').innerHTML.match(/data-trip-save=/g)||[]).length,10);
+listeners.click({target:{closest:()=>({id:'tripmore',dataset:{}})}});assert.equal((el('#app').innerHTML.match(/data-trip-save=/g)||[]).length,20);
+run("trip=destinations.find(d=>d.name==='인천');tripFood='전체';render()");assert.equal(run('travelResults().length'),33);
+run("trip=destinations.find(d=>d.name==='여수');tripFood='식사';render()");assert.ok(run('travelResults().every(p=>p.category!=="간식")'));
+console.log('Expanded destination, meal and pagination: 4 checks passed');
+
+run("trip=destinations.find(d=>d.name==='제주');tripFood='전체';render()");assert.equal(run('travelResults().length'),41);assert.ok(run('travelResults().some(p=>p.name===\"천짓골\")'));assert.ok(run('quality(data.find(p=>p.video===\"xaI6bAhT7-E\")).ok'));
+run("trip=destinations.find(d=>d.name==='경주');tripFood='전체';render()");assert.equal(run('travelResults().length'),22);
+run("trip=destinations.find(d=>d.name==='여수');tripFood='전체';render()");assert.equal(run('travelResults().length'),33);
+assert.equal(run('channels.length'),24);console.log('7.3 region expansion and minimum duration checks passed');
+
+run("trip=destinations.find(d=>d.name==='제주');resetTrip();tripQuery='흑돼지';render()");assert.equal(run('travelResults().length'),2);
+run("resetTrip();tripAddressOnly=true;render()");assert.equal(run('travelResults().length'),36);assert.ok(run('travelResults().every(hasAddress)'));
+run("resetTrip();tripVideoOnly=true;render()");assert.ok(run('travelResults().every(hasQualified)'));
+run("resetTrip();tripSort='주소 있는 순';render()");assert.ok(run('travelResults().slice(0,36).every(hasAddress)'));
+run("tripSort='가나다순';render()");assert.ok(run('travelResults().every((p,i,a)=>!i||a[i-1].name<=p.name)'));
+run("trip=destinations.find(d=>d.name==='전주');resetTrip();tripQuery='베테랑';render()");assert.ok(run('travelResults().some(p=>p.id==="2063"&&hasAddress(p))'));
+console.log('7.4 keyword, data filters, sort and updated address: 6 checks passed');
+
+// 8.0 video lookup and personal reviews
+assert.equal(run('videoIndex.size'),458);assert.equal(run('videoIndex.get("gR6F6a98FU8").length'),7);
+for(const value of ['2wFxyuIHYmo','https://youtu.be/2wFxyuIHYmo?si=x','https://www.youtube.com/watch?v=2wFxyuIHYmo&t=5s','https://m.youtube.com/watch?v=2wFxyuIHYmo','https://www.youtube-nocookie.com/embed/2wFxyuIHYmo'])assert.equal(run('parseYoutubeId('+JSON.stringify(value)+')'),'2wFxyuIHYmo');
+for(const value of ['https://www.youtube.com/shorts/invalid','https://youtube.com.evil.example/watch?v=2wFxyuIHYmo','https://www.youtube.com@evil.example/watch?v=2wFxyuIHYmo','not a url','https://youtube.com/playlist?list=abc'])assert.equal(run('parseYoutubeId('+JSON.stringify(value)+')'),null);
+run("section='영상';submitVideo('https://youtu.be/2wFxyuIHYmo')");assert.ok(el('#app').innerHTML.includes('창성옥'));assert.ok(el('#app').innerHTML.includes('&amp;t=434s'));
+run("submitVideo('https://www.youtube.com/shorts/2wFxyuIHYmo')");assert.ok(el('#app').innerHTML.includes('창성옥'));assert.equal(run('parseYoutubeId("https://www.youtube.com/shorts/J0ZP1mqOXXc")'),'J0ZP1mqOXXc');
+run("submitVideo('AAAAAAAAAAA')");assert.ok(el('#app').innerHTML.includes('등록되지 않았거나'));
+run("vidQualified=false;vidQuery='';vidChannel='';render()");assert.equal(run('videoResults().length'),458);
+run("vidQuery='만원으로';render()");assert.equal(run('videoResults().length'),1);
+run("reviews['181']={stars:4,text:'<script>test</script>',date:'2026-12-08'};save('foodtube.reviews',reviews);show('181')");assert.ok(el('#detail').innerHTML.includes('&lt;script&gt;'));assert.ok(el('#detail').innerHTML.includes('네이버지도 리뷰 찾기'));
+run("section='MY';my='나의 후기';render()");assert.ok(el('#app').innerHTML.includes('나의 후기 1개'));assert.ok(store.get('foodtube.reviews'));
+console.log('8.0 video ID lookup, multi-place, safe URLs, chapter, filter, review UI checks passed');
+
+// 8.1 saved video library + pending + source-labelled review
+run("section='영상';submitVideo('https://www.youtube.com/shorts/J0ZP1mqOXXc')");assert.ok(el('#app').innerHTML.includes('진미평양냉면'));assert.ok(el('#app').innerHTML.includes('맛집+영상 저장'));
+run("saveWithVideo('10','J0ZP1mqOXXc');saveWithVideo('10','J0ZP1mqOXXc');section='보관함';render()");assert.equal(run("savedIds('10').length"),1);assert.ok(el('#app').innerHTML.includes('진미평양냉면'));assert.ok(el('#app').innerHTML.includes('방문 예정'));assert.ok(store.get('foodtube.savedVideos'));
+run("folders['10']='여행';libFolder='여행';render()");assert.ok(el('#app').innerHTML.includes('저장한 맛집 1곳'));run("visits['10']='방문 완료';libStatus='방문 예정';render()");assert.ok(el('#app').innerHTML.includes('저장한 맛집 0곳'));run("libStatus='방문 완료';render()");assert.ok(el('#app').innerHTML.includes('저장한 맛집 1곳'));
+run("pending['AAAAAAAAAAA']={clue:'광안리 돈카츠',shorts:true};render()");assert.ok(el('#app').innerHTML.includes('광안리 돈카츠'));
+run("comparisons['10']={video:'<script>test</script>',good:'맛',bad:'대기',source:'개인 기록'};show('10','J0ZP1mqOXXc')");assert.ok(el('#detail').innerHTML.includes('2023-10-22'));assert.ok(el('#detail').innerHTML.includes('약 30분'));assert.ok(el('#detail').innerHTML.includes('&lt;script&gt;'));
+run("removeSaved('10')");assert.ok(!run("fav.has('10')"));assert.equal(run("savedIds('10').length"),0);console.log('8.1 Shorts, source review, deduplicated video saving, folder/status filter, pending and escaped comparison tests passed');
+
+run("navigate('지도');province='전국';render()");assert.equal(run('result().length'),500);assert.equal(run('result().filter(point).length'),331);assert.ok(el('#app').innerHTML.includes('좌표 미등록 169곳'));
+run("mapKnownOnly=true;render()");assert.equal(run('result().length'),331);
+run("mapKnownOnly=false;province='제주';render()");assert.equal(run('result().filter(point).length'),31);assert.equal(run('result().length'),41);
+run("saveWithVideo('10','J0ZP1mqOXXc');province='전국';savedMapOnly=true;render()");assert.equal(run('result().length'),1);assert.ok(el('#app').innerHTML.includes('savedpin'));
+assert.ok(run("data.filter(p=>(p.coordinate_match_level||'').startsWith('region')).length")===231); console.log('9.1 map count, unknown coordinate exclusion, province filter and saved pins passed');
+run("navigate('홈');province='전국';savedMapOnly=false;mapKnownOnly=false;render()");assert.ok(el('#app').innerHTML.includes('목록 보기'));assert.ok(el('#app').innerHTML.includes('네이버 리뷰'));assert.ok(el('#app').innerHTML.includes('가격 ·'));assert.ok(el('#regions').innerHTML.includes('provincepick'));
+run("province='부산';creator='';render()");assert.equal(run('result().length'),24);run("section='지도';render()");assert.equal(run('result().length'),24);console.log('10.0 list and map view, region and card links passed');

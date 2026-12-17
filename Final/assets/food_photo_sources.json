@@ -1,0 +1,101 @@
+{
+  "한식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Korean_cuisine-Banchan.jpg/960px-Korean_cuisine-Banchan.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Korean_cuisine-Banchan.jpg",
+    "credit": "stu_spivack",
+    "license": "CC BY-SA 2.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "label": "한식 반찬 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "고기": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Korean_beef_cuisine.jpg/960px-Korean_beef_cuisine.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Korean_beef_cuisine.jpg",
+    "credit": "悅辰",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "label": "고기 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "해산물": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Korean.food-Hoe-02.jpg/960px-Korean.food-Hoe-02.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Korean.food-Hoe-02.jpg",
+    "credit": "ebifry",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "label": "해산물 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "중식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Jajangmyeon.jpg/960px-Jajangmyeon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Jajangmyeon.jpg",
+    "credit": "국립국어원",
+    "license": "CC BY-SA 2.0 KR",
+    "license_url": "https://creativecommons.org/licenses/by-sa/2.0/kr/",
+    "label": "중식 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "분식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Korean.snacks-Tteokbokki-08.jpg/960px-Korean.snacks-Tteokbokki-08.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Korean.snacks-Tteokbokki-08.jpg",
+    "credit": "jetalone",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "label": "분식 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "면요리": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Kal-guksu.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Kal-guksu.jpg",
+    "credit": "굿바이 조미료",
+    "license": "CC BY 2.0 KR",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/kr/",
+    "label": "면 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "일식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Sushi-platter.jpg/960px-Sushi-platter.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Sushi-platter.jpg",
+    "credit": "Creas1223",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "label": "일식 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "양식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Spaghetti_top.jpg/960px-Spaghetti_top.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Spaghetti_top.jpg",
+    "credit": "Popo le Chien",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "label": "양식 요리 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "간식": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Hotteok_Korean_Food.jpg/960px-Hotteok_Korean_Food.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hotteok_Korean_Food.jpg",
+    "credit": "Audreybertwin",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "간식 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "치킨": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Korean_Yangnyeom_chicken.jpg/960px-Korean_Yangnyeom_chicken.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Korean_Yangnyeom_chicken.jpg",
+    "credit": "Startandstar",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "label": "치킨 카테고리 참고 사진",
+    "kind": "category_reference"
+  },
+  "카페·디저트": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Coffee_and_Cheesecake.jpg/960px-Coffee_and_Cheesecake.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Coffee_and_Cheesecake.jpg",
+    "credit": "Japleenpasricha",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "label": "카페·디저트 카테고리 참고 사진",
+    "kind": "category_reference"
+  }
+}

@@ -1,0 +1,23 @@
+name: foodtube
+description: FoodTube 15.2 Flutter Web project
+publish_to: 'none'
+version: 15.2.0+36
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  web: ^1.1.0
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^13.0.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/update_status.json
+    - assets/places.json
+    - assets/video_metadata.json
+    - assets/video_details.json

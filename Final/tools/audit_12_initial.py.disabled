@@ -1,0 +1,37 @@
+from pathlib import Path
+import json,csv,re,collections
+R=Path(__file__).resolve().parents[1]; A=R/'assets'
+p=json.loads((A/'places.json').read_text()); coords={x['id']:x for x in csv.DictReader((A/'coordinates.csv').open(encoding='utf-8-sig'))}
+# Independent external evidence collected 2026-12-08; not live operating status.
+updates={
+'7':('https://www.diningcode.com/profile.php?rid=3YYzjMMzpJrl','묵호회, 대구탕/지리','묵호회 90,000원 · 대구탕/지리 25,000원','월~금 11:00~22:00, 토 11:00~21:00, 일 휴무'),
+'20':('https://www.diningcode.com/profile.php?rid=PZCLPHYvQHH1','항정살, 가브리살','가격 출처 간 차이로 미확인','평일 16:00~22:00, 주말 12:00~21:00 (방문 후기 참고)'),
+'22':('https://www.diningcode.com/profile.php?rid=ObcZ71MMfF9s','재래식 소금구이, 고초장 양념구이','소금구이 500g 59,000원 · 양념구이 160g 19,000원','매일 11:30~23:00 (방문 후기 참고)')}
+removed=[]; kept=[]; seen=set(); valid=re.compile(r'^[A-Za-z0-9_-]{11}$')
+for x in p:
+ i=x['id']; c=coords.get(i,{}); reason=''
+ if i=='8':reason='시청직영점에 강남 본점 영상 연결: https://food.lovizu.com/posts/dudely-gangnam-nongmin-baegam-sundae/'
+ elif not (isinstance(x.get('latitude'),(int,float)) and isinstance(x.get('longitude'),(int,float)) and 33<=x['latitude']<=39 and 124<=x['longitude']<=132 and c and abs(float(c['latitude'])-x['latitude'])<1e-7 and abs(float(c['longitude'])-x['longitude'])<1e-7 and x.get('coordinate_source','').startswith('https://')):reason='좌표/출처 교차 검사 실패'
+ elif not any(valid.fullmatch(v.get('video') or '') for v in [x,*x.get('related_videos',[])]):reason='연결 영상 ID 없음'
+ elif (x['latitude'],x['longitude']) in seen:reason='중복 좌표'
+ if reason:removed.append({'id':i,'name':x['name'],'reason':reason});continue
+ seen.add((x['latitude'],x['longitude']));x['location_audit']='기존 좌표·출처 파일 일치 (실시간 지도 미검증)';x['video_audit']='ID 형식 검사 통과 · 원본 방문 및 재생 미확인';x['external_address_source']=None;x['external_checked_on']=None
+ if i in updates:
+  s,m,pr,h=updates[i];x.update(detail_source=s,external_address_source=s,external_checked_on='2026-12-08',menu=m,price_note=None if '미확인' in pr else pr,hours_note=h,location_audit='외부 매장 주소 일치 · 좌표는 기존 자료')
+ if i=='7':x['video_audit']='원본 설명에 상호·주소 일치 · 재생 미검증';x['video_evidence']='https://www.youtube.com/watch?v=n5Zpld_kH0o'
+ if i=='22':x['video_audit']='외부 방문 목록에 채널·상호 일치 · 원본 ID/재생 미검증';x['video_evidence']='https://matjip.manuz.com/p/산청숯불가든-을지로-중구-b9a06050'
+ # Never use reference view count as verified metric.
+ kept.append(x)
+(A/'places.json').write_text(json.dumps(kept,ensure_ascii=False,indent=2),encoding='utf-8')
+ids={x['id'] for x in kept}; vids={v.get('video') for x in kept for v in [x,*x['related_videos']] if valid.fullmatch(v.get('video') or '')}
+for f in A.glob('*.csv'):
+ with f.open(encoding='utf-8-sig',newline='') as h:r=csv.DictReader(h); fields=r.fieldnames; rows=list(r)
+ if not fields:continue
+ key=next((k for k in ['id','place_id','restaurant_id'] if k in fields),None)
+ # video CSV id may be video id; inspect header and handle separately
+ if key and f.name not in ['videos_unique.csv']:
+  rows=[r for r in rows if r[key] in ids]
+ elif 'video_id' in fields:rows=[r for r in rows if r['video_id'] in vids]
+ with f.open('w',encoding='utf-8-sig',newline='') as h:w=csv.DictWriter(h,fieldnames=fields);w.writeheader();w.writerows(rows)
+(A/'audit_12.json').write_text(json.dumps({'input':len(p),'kept':len(kept),'removed':removed,'video_ids':len(vids),'external_address_count':sum(bool(x['external_address_source']) for x in kept),'original_video_address_count':1},ensure_ascii=False,indent=2),encoding='utf-8')
+print((A/'audit_12.json').read_text())

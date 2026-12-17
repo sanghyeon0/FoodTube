@@ -1,0 +1,14 @@
+{
+  "input": 272,
+  "coordinate_file_matches": 272,
+  "external_address_count": 6,
+  "original_description_rechecked": 2,
+  "external_video_reference_rechecked": 1,
+  "unique_video_ids": 270,
+  "food_reference_photo_count": 13,
+  "actual_store_photo_count": 0,
+  "live_map_check_count": 0,
+  "live_video_playback_check_count": 0,
+  "checked_on": "2026-12-13",
+  "note": "기존 272곳 유지. 원본 설명 및 공개 주소 검색 대조 일부. 모든 좌표와 영상 실제 재생 전수 검증 아님."
+}
